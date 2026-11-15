@@ -4,7 +4,7 @@ tags: [reinforcement-learning, function-approximation, off-policy, temporal-diff
 date: 2026-11-12
 draft: false
 prev: "[[Linear Function Approximation]]"
-next: "[[Finite-Horizon Dynamic Programming]]"
+next: "[[Offline Reinforcement Learning]]"
 ---
 > **Prerequisites:** [[Linear Function Approximation]] (the TD fixed point, $A=\Phi^\top D(I-\gamma P^\pi)\Phi$ and why it is positive definite), [[Q-Learning and SARSA]] (off-policy control in the tabular case), [[Policy Gradients#Off-policy Policy Gradients|importance sampling]].
 >
@@ -283,7 +283,7 @@ $$
 \end{aligned}
 $$
 
-No importance ratio is needed, because the target $\max_{a'}$ does not depend on which action $b$ takes next. This algorithm contains all three elements of the deadly triad.
+No importance ratio is needed, because the target $\max_{a'}$ does not depend on which action $b$ takes next. This algorithm contains all three elements of the deadly triad. So does its deep version, [[Q-Learning and SARSA#No convergence guarantee|DQN]], which works in practice without any convergence guarantee.
 
 **Mean ODE.** With a fixed behaviour policy, pairs $(s,a)$ are visited with frequency $d_b(s)b(a\mid s)$. The ODE is
 
@@ -372,7 +372,8 @@ Two things to note:
 ## Where this shows up next
 
 - [[Actor-Critic Algorithms]] (earlier in the series): its off-policy methods (DDPG, TD3, SAC) train bootstrapped critics with function approximation on replay data, so they sit inside the deadly triad; target networks and clipped targets only mitigate it. Importance ratios, emphatic and gradient-TD corrections are the principled responses, as in the off-policy actor-critic of Degris, White and Sutton cited there.
-- Next, the second half of the series asks what these methods approximate, assuming the model is known: [[Finite-Horizon Dynamic Programming]], [[Dynamic Programming]], [[Stochastic Shortest Path Problems]], and [[Model-Based Reinforcement Learning]], where the deadly triad reappears when a learned model is used to generate off-policy data.
+- [[Offline Reinforcement Learning]] (next): off-policy learning taken to the extreme, from a fixed dataset with no further interaction, where the errors of bootstrapped Q-values on unseen actions can no longer be corrected by new data.
+- [[Multi-Agent Reinforcement Learning]], and then the second half of the series, which asks what these methods approximate, assuming the model is known: [[Finite-Horizon Dynamic Programming]], [[Dynamic Programming]], [[Stochastic Shortest Path Problems]], and [[Model-Based Reinforcement Learning]], where the deadly triad reappears when a learned model is used to generate off-policy data.
 - [[Stochastic Approximation]]: the Markov-noise ODE theorem and two-timescale schemes behind every convergence claim here.
 
 <!-- References: footnote definitions below render as the numbered "References" list at the bottom of the page -->

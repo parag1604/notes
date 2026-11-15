@@ -290,7 +290,7 @@ $$
 > action = m[0]                      # step 6: execute only the first action, then replan from the new state
 > ```
 
-Both planners are derivative-free and embarrassingly parallel, but they scale poorly with $H\cdot d_a$, the dimension of the search space. Gradient-based trajectory optimization (iLQR above) or, for discrete actions, Monte Carlo tree search (as in MuZero[^muzero]) take over when that becomes the bottleneck.
+Both planners are derivative-free and embarrassingly parallel, but they scale poorly with $H\cdot d_a$, the dimension of the search space. Gradient-based trajectory optimization (iLQR above) or, for discrete actions, Monte Carlo tree search (as in [[Q-Learning and SARSA#CNNs for Go: AlphaGo and AlphaZero|AlphaZero]] with a known model, and MuZero[^muzero] with a learned one) take over when that becomes the bottleneck.
 
 ### A worked example: swinging up a pendulum
 

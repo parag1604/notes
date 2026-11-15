@@ -7,7 +7,7 @@ tags:
   - advantage-estimation
 date: 2026-11-12
 draft: false
-prev: "[[Policy Gradients]]"
+prev: "[[TRPO, PPO and GRPO]]"
 next: "[[Monte Carlo and Temporal-Difference Learning]]"
 ---
 
@@ -384,7 +384,7 @@ The deterministic gradient is the expectation over states only. An off-policy ve
 **DDPG** (deep deterministic policy gradient; Lillicrap et al., 2016)[^lillicrap2016] makes this work with neural networks. It can be read as "approximate Q-learning for continuous actions", where the actor $\pi_\theta(s)\approx\arg\max_a\hat Q_\phi(s,a)$ is a learned maximizer.
 
 - **Critic target:** $y_i=r_i+\gamma\,\hat Q_{\bar\phi}\big(s_i',\pi_{\bar\theta}(s_i')\big)$, computed with **target networks** $\bar\phi,\bar\theta$.
-- **Soft target updates:** after each step, $\bar\phi\leftarrow\kappa\phi+(1-\kappa)\bar\phi$ and the same for $\bar\theta$, with small $\kappa$ (the paper uses $0.001$). The targets then move slowly, which stabilizes the regression, the same idea as the target network of DQN.[^mnih2015]
+- **Soft target updates:** after each step, $\bar\phi\leftarrow\kappa\phi+(1-\kappa)\bar\phi$ and the same for $\bar\theta$, with small $\kappa$ (the paper uses $0.001$). The targets then move slowly, which stabilizes the regression, the same idea as the [[Q-Learning and SARSA#Experience replay and a target network|target network of DQN]].[^mnih2015]
 - **Actor:** a gradient step along $\frac1B\sum_i\nabla_\theta\pi_\theta(s_i)\nabla_a\hat Q_\phi(s_i,a)|_{a=\pi_\theta(s_i)}$.
 - **Exploration:** a deterministic policy does not explore, so noise is added to the actions it executes. The paper used temporally correlated Ornstein–Uhlenbeck noise; plain Gaussian noise is common later.
 
@@ -559,7 +559,7 @@ The [Actor-Critic repository](https://github.com/parag1604/Actor-Critic) builds 
 - [[Off-Policy Learning with Function Approximation]]: why off-policy critics with bootstrapping and function approximation can diverge (the deadly triad), the instability that target networks and clipped targets only mitigate.
 - [[Model-Based Reinforcement Learning]]: actor-critic methods trained on data from a learned model (Dyna-style, MBPO).
 - [[Stochastic Approximation]]: the ODE method, Markov noise and the two-timescale theorem behind the convergence results.
-- Trust-region and proximal methods (TRPO, PPO) combine GAE with a constrained actor update (future lecture).
+- Back in [[TRPO, PPO and GRPO]]: the constrained actor update that PPO combines with GAE in practice.
 
 <!-- References: footnote definitions below render as the numbered "References" list at the bottom of the page -->
 

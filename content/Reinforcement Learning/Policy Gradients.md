@@ -6,7 +6,7 @@ tags:
   - reinforce
   - importance-sampling
 prev: "[[Imitation Learning]]"
-next: "[[Actor-Critic Algorithms]]"
+next: "[[TRPO, PPO and GRPO]]"
 ---
 
 > **Prerequisites:** [[Introduction to Reinforcement Learning]] (MDPs, trajectories, $Q^\pi$ and $V^\pi$), [[Imitation Learning]] (behaviour cloning as maximum likelihood).
@@ -414,8 +414,8 @@ actor_loss.backward()                                   # gradients flow through
 
 ## Where this shows up next
 
-- [[Actor-Critic Algorithms]] (next) learn $V^\pi$ as a baseline, and [[Monte Carlo and Temporal-Difference Learning]] shows how to learn it well.
-- Trust-region and proximal policy optimization (TRPO/PPO) formalize the "stay close to $\pi_\theta$" approximation (future lecture).
+- [[TRPO, PPO and GRPO]] (next) formalize the "stay close to $\pi_\theta$" approximation with a trust region or a clipped ratio.
+- [[Actor-Critic Algorithms]] learn $V^\pi$ by bootstrapping, and [[Monte Carlo and Temporal-Difference Learning]] shows how to learn it well.
 - [[Imitation Learning]] is the unweighted special case: maximum likelihood on expert data.
 - [[Variational Autoencoders#Gradients of an expectation|Variational autoencoders]] face the same problem, the gradient of an expectation under a parameterized distribution, and compare the score-function estimator used here with the lower-variance reparameterization (pathwise) estimator.
 

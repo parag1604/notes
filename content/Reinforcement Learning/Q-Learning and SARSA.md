@@ -13,9 +13,9 @@ prev: "[[Monte Carlo and Temporal-Difference Learning]]"
 next: "[[Linear Function Approximation]]"
 ---
 
-> **Prerequisites:** [[Monte Carlo and Temporal-Difference Learning]] (TD(0) and its stochastic-approximation view), [[Introduction to Reinforcement Learning]] ($Q^*$, the Bellman optimality equation, on- vs off-policy), and $\varepsilon$-greedy exploration from [[Multi-Armed Bandits]]. Contraction facts are proved in [[Dynamic Programming]] and the convergence machinery in [[Stochastic Approximation]]; neither is needed to follow the algorithms.
+> **Prerequisites:** [[Monte Carlo and Temporal-Difference Learning]] (TD(0) and its stochastic-approximation view), [[Introduction to Reinforcement Learning]] ($Q^*$, the Bellman optimality equation, on- vs off-policy), and $\varepsilon$-greedy exploration from [[Multi-Armed Bandits]]. Contraction facts are proved in [[Dynamic Programming]] and the convergence machinery in [[Stochastic Approximation]]; neither is needed to follow the algorithms. For the DQN section, [[Convolutional Neural Networks]].
 >
-> **TL;DR:** To *control* an MDP without a model, learn action values. **Q-learning** applies TD to the Bellman *optimality* equation: $Q(s_t,a_t)\leftarrow Q(s_t,a_t)+\alpha\big[r_t+\gamma\max_{a'}Q(s_{t+1},a')-Q(s_t,a_t)\big]$. It is **off-policy**: it learns $Q^*$ while behaving with any policy that keeps exploring. It converges to $Q^*$ with probability 1 **if every state-action pair is visited infinitely often and the per-pair step sizes satisfy $\sum\alpha=\infty$, $\sum\alpha^2<\infty$**. The proof writes it as an asynchronous stochastic approximation of a max-norm contraction, whose ODE is $\dot Q=D(\mathcal{T}^*Q-Q)$. **SARSA** uses the action actually taken next, so it is **on-policy**: it learns the value of the exploring policy itself, which makes it more cautious. Q-learning's $\max$ is **biased upwards**; Double Q-learning fixes this.
+> **TL;DR:** To *control* an MDP without a model, learn action values. **Q-learning** applies TD to the Bellman *optimality* equation: $Q(s_t,a_t)\leftarrow Q(s_t,a_t)+\alpha\big[r_t+\gamma\max_{a'}Q(s_{t+1},a')-Q(s_t,a_t)\big]$. It is **off-policy**: it learns $Q^*$ while behaving with any policy that keeps exploring. It converges to $Q^*$ with probability 1 **if every state-action pair is visited infinitely often and the per-pair step sizes satisfy $\sum\alpha=\infty$, $\sum\alpha^2<\infty$**. The proof writes it as an asynchronous stochastic approximation of a max-norm contraction, whose ODE is $\dot Q=D(\mathcal{T}^*Q-Q)$. **SARSA** uses the action actually taken next, so it is **on-policy**: it learns the value of the exploring policy itself, which makes it more cautious. Q-learning's $\max$ is **biased upwards**; Double Q-learning fixes this. **DQN** carries Q-learning over to deep networks with experience replay and a target network; it comes with no convergence guarantee, but with convolutional networks it learned to play Atari games from pixels.
 >
 > **Local notation.** $Q_t$ is the estimate after $t$ updates and $\alpha_t(s,a)$ the step size used for pair $(s,a)$ at time $t$. The **behaviour policy**, which generates the data, is written $b(a\mid s)$; the **target policy**, whose values we learn, is $\pi$. $\mathcal{T}^*$ acts on Q-functions here, $Q\in\mathbb{R}^{|\mathcal{S}||\mathcal{A}|}$.
 >
@@ -358,7 +358,65 @@ and otherwise update $Q^B$ with the roles swapped. Behave $\varepsilon$-greedily
 
 ## Beyond tables
 
-Everything above assumes a table with one entry per pair, visited infinitely often. For large or continuous state spaces $Q$ must be approximated, $Q(s,a)\approx Q_\theta(s,a)$, and the contraction argument no longer applies: Q-learning with function approximation can diverge. **DQN** made Q-learning work with deep networks by adding an experience-replay buffer (which exploits the off-policy property) and a slowly updated *target network* that stabilizes the bootstrapped target.[^mnih2015] Its successor, Double DQN, uses exactly the decoupling above. The theory of what goes wrong, and what can be guaranteed, is the subject of [[Linear Function Approximation]] and [[Off-Policy Learning with Function Approximation]].
+Everything above assumes a table with one entry per pair, visited infinitely often. For large or continuous state spaces $Q$ must be approximated, $Q(s,a)\approx Q_\theta(s,a)$, and the contraction argument no longer applies: Q-learning with function approximation can diverge. The theory of what goes wrong, and what can be guaranteed, is the subject of [[Linear Function Approximation]] and [[Off-Policy Learning with Function Approximation]]. In practice, the approximator that made Q-learning famous is a deep network: DQN, next.
+
+---
+
+## Deep Q-networks
+
+### From a table to a network
+
+Replace the table by a network $Q_\theta(s,\cdot)$ that takes a state and outputs one value per action. A tabular update moves one entry towards a target. The network version moves the **parameters** so that $Q_\theta(s,a)$ moves towards the target, by a gradient step on a squared error in which the target is held fixed:
+
+$$
+\begin{aligned}
+y&=r+\gamma\max_{a'}Q_{\bar\theta}(s',a'),\\
+L(\theta)&=\mathbb{E}_{(s,a,r,s')\sim\mathcal{D}}\Big[\big(y-Q_\theta(s,a)\big)^2\Big],
+\end{aligned}
+\tag{4}
+$$
+
+with the $\max$ term replaced by $0$ when $s'$ is terminal. Here $\mathcal{D}$ is a **replay memory** of past transitions and $\bar\theta$ are the parameters of a **target network**, a lagged copy of $\theta$; both are explained below. The update is
+
+$$
+\theta\leftarrow\theta+\alpha\,\big(y-Q_\theta(s,a)\big)\,\nabla_\theta Q_\theta(s,a),
+$$
+
+averaged over a mini-batch. It is a **semi-gradient**: $y$ also depends on parameters, but no gradient flows through it (the same choice TD makes, see [[Linear Function Approximation#From gradient descent to TD(0)|from gradient descent to TD(0)]]). If $Q_\theta$ is a table, $\theta$ has one entry per pair and $\nabla_\theta Q_\theta(s,a)$ is the indicator of $(s,a)$, so this is exactly the tabular Q-learning update (with $\bar\theta=\theta$).
+
+### Experience replay and a target network
+
+Naively running this update online, one transition at a time, fails for two reasons that a table never had to face.
+
+- **Correlated, drifting data.** Consecutive transitions of one episode are nearly identical, and as the policy changes so does the data distribution. SGD on such a stream overfits the recent past and forgets the rest. **Experience replay**[^lin1992] stores the last transitions (a million in the Atari agent) and trains on mini-batches sampled **uniformly** from that memory. This breaks the correlations, reuses every transition many times, and averages the data over many past behaviour policies. It is allowed only because Q-learning is **off-policy**: its target does not care which policy chose $a$ ([[#Q-learning is off-policy|above]]).
+- **A moving target.** With $\bar\theta=\theta$, every gradient step that raises $Q_\theta(s,a)$ also raises $Q_\theta(s',\cdot)$ for similar states, and so the target it is chasing. A **target network** $Q_{\bar\theta}$ is frozen and copied from the online network only every $C$ steps (the Nature agent used $C=10{,}000$), so that between copies each phase is close to an ordinary regression problem with fixed labels, much like one step of fitted Q-iteration.[^riedmiller2005] A common variant moves $\bar\theta$ a small fraction of the way towards $\theta$ after every step (Polyak averaging, `kappa` in the code below).
+
+> [!example] Algorithm: DQN (Mnih et al.)
+> **Input:** Q-network $Q_\theta$, replay capacity, mini-batch size, target period $C$, exploration schedule $\varepsilon_t$. Initialize $\theta$ randomly, $\bar\theta\leftarrow\theta$, and an empty replay memory $\mathcal{D}$.
+> **For** each step $t=0,1,\dots$ (resetting the environment when an episode ends):
+> 1. Choose $a_t$ $\varepsilon_t$-greedily with respect to $Q_\theta(s_t,\cdot)$; take it and observe $r_t$ and $s_{t+1}$.
+> 2. Store $(s_t,a_t,r_t,s_{t+1})$ and whether $s_{t+1}$ is terminal in $\mathcal{D}$, dropping the oldest transition when full.
+> 3. Sample a mini-batch uniformly from $\mathcal{D}$ and compute the targets $y$ of (4) with the target network.
+> 4. Take a gradient step on the squared error (4) with respect to $\theta$ only.
+> 5. Every $C$ steps, set $\bar\theta\leftarrow\theta$.
+
+![[Reinforcement Learning/images/q-learning-sarsa-dqn-loop.svg]]
+*Figure 5: the DQN loop. The online network acts in the environment; transitions go into the replay memory; random mini-batches from it are regressed onto targets computed by the frozen target network; the target network is refreshed from the online network every $C$ steps.*
+
+> [!example]- Code: a uniform replay memory (Python, from Deep-Q-Networks)
+> ```python
+> # assumes: import random; from collections import deque; numpy as np; torch
+> memory = deque(maxlen=buffer_size)                     # the oldest transitions drop out
+> def add(s, a, r, s_next, terminated):
+>     memory.append((s, a, r, s_next, terminated))
+> def sample(batch_size):
+>     batch = random.sample(memory, k=batch_size)        # uniform, without replacement
+>     s, a, r, s_next, term = (np.array(x) for x in zip(*batch))
+>     f = lambda x: torch.as_tensor(x, dtype=torch.float32)
+>     return (f(s), torch.as_tensor(a).long().view(-1, 1), f(r).view(-1, 1),
+>             f(s_next), f(term).view(-1, 1))            # the shapes the loss below expects
+> ```
+> The repository's `replay_buffer.py` wraps the same `deque` in a class.
 
 > [!example]- Code: the DQN loss, and the change for Double DQN (PyTorch, from Deep-Q-Networks)
 > ```python
@@ -376,6 +434,76 @@ Everything above assumes a table with one entry per pair, visited infinitely oft
 > ```
 > The repository's `agent.py` uses the DQN line; the Double DQN version costs one extra forward pass.
 
+### No convergence guarantee
+
+Nothing in the convergence theory of this lecture covers DQN. The tabular theorem rests on $\mathcal{T}^*$ being a max-norm contraction acting on the table itself; with an approximator, each update is a contraction step followed by a fit within the network's function class, and the composition need not contract in any norm. DQN combines all three ingredients of the **deadly triad**: function approximation, bootstrapping, and off-policy data (replayed transitions from old $\varepsilon$-greedy policies, used to learn about the greedy one).[^suttonbarto] With all three, even linear Q-learning can diverge ([[Off-Policy Learning with Function Approximation#The deadly triad|the deadly triad]], [[Off-Policy Learning with Function Approximation#Baird's counterexample|Baird's counterexample]]), and Tsitsiklis and Van Roy gave a nonlinear approximator for which even **on-policy** TD(0) diverges.[^tsitsiklisvanroy1997] A target network slows such divergence down but does not prevent it: on a linear counterexample the weights still diverge, just more slowly.[^vanhasselt2018triad] So there is no theorem that DQN converges, let alone to $Q^*$.
+
+It works anyway, on a wide range of problems. What is known about why is **empirical**:
+
+- replay and the target network turn learning into a slowly changing sequence of supervised regressions on a broad, decorrelated dataset;
+- the original agent clipped rewards to $[-1,1]$ and clipped the error term, which is the same as using the Huber loss instead of the squared loss in (4): large errors then give bounded gradients;
+- in a systematic study on Atari, van Hasselt et al. found that value estimates often grew to impossible magnitudes for a while ("soft divergence": $|Q|>100$ when returns are bounded by $100$), in 94% of runs with one-step targets but 21% with 10-step targets, yet never diverged without bound.[^vanhasselt2018triad]
+
+Treat a DQN that trains well as an engineering success, not as an instance of the theorems above.
+
+### CNNs for Atari
+
+The Atari agent's input is the screen.[^mnih2013]<sup>,</sup>[^mnih2015] Its network is a small [[Convolutional Neural Networks|convolutional network]]:
+
+- **Input:** the last 4 frames, each converted to grey and downsampled to $84\times84$. A single frame does not show which way the ball is moving; stacking frames makes the input closer to a Markov state (a single frame is a [[Introduction to Reinforcement Learning#Partially observed MDPs|partial observation]]).
+- **Body:** three convolutional layers (32 filters of $8\times8$ with stride 4, 64 of $4\times4$ with stride 2, 64 of $3\times3$ with stride 1) and a fully connected layer of 512 units, all with ReLUs.
+- **Output:** one linear unit **per action** (up to 18 joystick actions). A single forward pass gives $Q_\theta(s,a)$ for every $a$, so both $\max_{a'}$ and $\varepsilon$-greedy action selection cost one pass.
+
+The same architecture, hyperparameters and reward clipping were used for all 49 games of the Arcade Learning Environment,[^bellemare2013] learning from pixels and the score alone. DQN beat the best earlier reinforcement-learning methods on 43 games and reached at least 75% of a professional human tester's score on 29. The failures were as instructive: on games with sparse rewards that need long, deliberate exploration, such as Montezuma's Revenge, $\varepsilon$-greedy almost never stumbles on a reward and DQN made essentially no progress. That spurred work on exploration bonuses.[^bellemare2016]
+
+> [!example]- Code: the Atari Q-network (PyTorch)
+> ```python
+> class AtariQNetwork(nn.Module):
+>     def __init__(self, n_actions):
+>         super().__init__()
+>         self.body = nn.Sequential(                                # input: 4 stacked 84x84 grey frames
+>             nn.Conv2d(4, 32, kernel_size=8, stride=4), nn.ReLU(),     # -> 32 x 20 x 20
+>             nn.Conv2d(32, 64, kernel_size=4, stride=2), nn.ReLU(),    # -> 64 x 9 x 9
+>             nn.Conv2d(64, 64, kernel_size=3, stride=1), nn.ReLU(),    # -> 64 x 7 x 7
+>             nn.Flatten(), nn.Linear(64 * 7 * 7, 512), nn.ReLU())
+>         self.head = nn.Linear(512, n_actions)                         # one Q value per action
+>     def forward(self, frames):                                        # frames: (B, 4, 84, 84) uint8
+>         return self.head(self.body(frames.float() / 255.0))           # (B, n_actions)
+> ```
+> Written for this lecture after the Nature architecture; the Deep-Q-Networks repository uses a small MLP on CartPole's 4-number state instead. With 18 actions the network has about 1.7 million parameters, almost all in the first fully connected layer.
+
+### CNNs for Go: AlphaGo and AlphaZero
+
+A Go board is a $19\times19$ grid on which the same local shapes matter wherever they occur, which is exactly what convolutions are built for. Go is also far too large for a table: there are more legal positions than atoms in the observable universe. Note that AlphaGo is **not** DQN; what it shares with DQN is the use of CNNs as value and policy function approximators trained by reinforcement learning. Go is an episodic two-player zero-sum game with reward $\pm1$ at the end and $\gamma=1$, and values are taken from the point of view of the player to move.
+
+**AlphaGo** (2016) used three convolutional networks.[^silver2016]
+
+1. A **policy network** (13 layers) trained by supervised learning to predict expert moves from 30 million positions of online games (57% accuracy), i.e. [[Imitation Learning|behaviour cloning]].
+2. The same network improved by **policy gradients** ([[Policy Gradients|REINFORCE]]) in self-play against earlier versions of itself, with the game result as the reward.
+3. A **value network** regressed onto the outcomes of self-play games. Its training set took one position from each of 30 million separate games, because consecutive positions of one game are so correlated that the network memorized game outcomes: the same lesson as experience replay.
+
+At play time a Monte Carlo tree search combined them: the policy network proposed moves and the value network (mixed with fast rollouts) evaluated leaves. AlphaGo beat the European champion Fan Hui 5–0.
+
+**AlphaGo Zero** (2017) and **AlphaZero** (2018, the same algorithm for chess, shogi and Go) removed the human data.[^silver2017]<sup>,</sup>[^silver2018] A single deep residual CNN ([[Convolutional Neural Networks#Classic architectures|ResNet]]) with two heads outputs a move distribution $\pi_\theta(\cdot\mid s)$ and a value $V_\theta(s)$. Training alternates two steps.
+
+- **Improvement.** In self-play, every move is chosen by a tree search guided by the network. The search's visit counts define a policy $\pi_{\text{MCTS}}(\cdot\mid s)$ that is stronger than $\pi_\theta(\cdot\mid s)$ alone: search is a **policy-improvement operator**.
+- **Evaluation.** The network is fitted to what the search found: the policy head to $\pi_{\text{MCTS}}$ and the value head to the final game result $z\in\{-1,+1\}$ of the player to move,
+
+$$
+\ell(\theta)=\big(z-V_\theta(s)\big)^2-\sum_a\pi_{\text{MCTS}}(a\mid s)\log\pi_\theta(a\mid s)+\lambda\lVert\theta\rVert^2 .
+$$
+
+This is [[Dynamic Programming#Generalized policy iteration (GPI)|generalized policy iteration]] with both steps approximate: tree search plays the role of the greedy improvement step, and regression of the network plays the role of (Monte Carlo) policy evaluation. AlphaGo Zero beat the version of AlphaGo that had defeated Lee Sedol in 100 games out of 100.
+
+### Improvements to DQN
+
+Each of these is one change to the algorithm above.
+
+- **Double DQN:** select the maximizing action with the online network and evaluate it with the target network, exactly the decoupling of [[#Maximization bias and Double Q-learning|Double Q-learning]] (the code above shows the one-line change).[^vanhasselt2016]
+- **Dueling networks:** split the head into a state value and per-action advantages, $Q_\theta(s,a)=V(s)+A(s,a)-\frac{1}{|\mathcal{A}|}\sum_{a'}A(s,a')$, so the value of a state is learned from every action taken in it.[^wang2016]
+- **Prioritized replay:** sample transitions with large TD errors more often, with importance weights to correct the resulting bias.[^schaul2016]
+- **Rainbow:** combines six extensions (double, dueling, prioritized, multi-step targets, distributional values, noisy-network exploration) and was much stronger on Atari than any of them alone.[^hessel2018]
+
 ## Key takeaways
 
 - Model-free control learns **action values**, because greedy improvement from $Q$ needs no model.
@@ -385,11 +513,13 @@ Everything above assumes a table with one entry per pair, visited infinitely oft
 - The step-size schedule matters a great deal in practice: $1/n$ is very slow, while $\frac{1}{1+(1-\gamma)n}$ or $n^{-0.6}$ are fast.
 - **SARSA** is on-policy: it learns the value of its own exploring policy. It is safer while learning, and it needs **GLIE** exploration to converge to $Q^*$. Expected SARSA reduces its variance and contains Q-learning as a special case.
 - The $\max$ in Q-learning causes **maximization bias**; **Double Q-learning** removes it by selecting and evaluating with different tables.
+- **DQN** = Q-learning with a neural network, a replay memory and a target network. It has no convergence guarantee (it is squarely inside the deadly triad) but works well in practice; CNNs let it learn Atari from pixels, and CNN policy and value networks trained by self-play, combined with tree search, mastered Go.
 
 ## Where this shows up next
 
 - [[Linear Function Approximation]]: TD with features instead of tables, and its projected fixed point.
 - [[Off-Policy Learning with Function Approximation]]: why off-policy bootstrapping with function approximation can diverge (the "deadly triad"), and the methods that fix it.
+- [[Actor-Critic Algorithms]]: DDPG, TD3 and SAC reuse DQN's replay memory and target networks for continuous actions.
 - Planning with a known model: [[Finite-Horizon Dynamic Programming]], [[Dynamic Programming]] (Q-learning is sampled value iteration) and [[Model-Based Reinforcement Learning]] (learn $p$, then plan).
 - [[Stochastic Approximation]]: the general theorems used in the convergence proof.
 
@@ -408,3 +538,18 @@ Everything above assumes a table with one entry per pair, visited infinitely oft
 [^vanseijen2009]: van Seijen, H., van Hasselt, H., Whiteson, S., & Wiering, M. (2009). *A Theoretical and Empirical Analysis of Expected Sarsa*. IEEE Symposium on Adaptive Dynamic Programming and Reinforcement Learning, 177–184. [doi:10.1109/ADPRL.2009.4927542](https://doi.org/10.1109/ADPRL.2009.4927542)
 [^vanhasselt2010]: van Hasselt, H. (2010). *Double Q-learning*. Advances in Neural Information Processing Systems 23. [link](https://papers.nips.cc/paper_files/paper/2010/hash/091d584fced301b442654dd8c23b3fc9-Abstract.html)
 [^mnih2015]: Mnih, V., Kavukcuoglu, K., Silver, D., et al. (2015). *Human-Level Control through Deep Reinforcement Learning*. Nature, 518, 529–533. [doi:10.1038/nature14236](https://doi.org/10.1038/nature14236)
+[^lin1992]: Lin, L.-J. (1992). *Self-Improving Reactive Agents Based on Reinforcement Learning, Planning and Teaching*. Machine Learning, 8, 293–321. [doi:10.1007/BF00992699](https://doi.org/10.1007/BF00992699)
+[^riedmiller2005]: Riedmiller, M. (2005). *Neural Fitted Q Iteration – First Experiences with a Data Efficient Neural Reinforcement Learning Method*. Machine Learning: ECML 2005, LNCS 3720, 317–328. [doi:10.1007/11564096_32](https://doi.org/10.1007/11564096_32)
+[^suttonbarto]: Sutton, R. S., & Barto, A. G. (2018). *Reinforcement Learning: An Introduction* (2nd ed.), Section 11.3. MIT Press. [book website](http://incompleteideas.net/book/the-book-2nd.html)
+[^tsitsiklisvanroy1997]: Tsitsiklis, J. N., & Van Roy, B. (1997). *An Analysis of Temporal-Difference Learning with Function Approximation*. IEEE Transactions on Automatic Control, 42(5), 674–690. [doi:10.1109/9.580874](https://doi.org/10.1109/9.580874)
+[^vanhasselt2018triad]: van Hasselt, H., Doron, Y., Strub, F., Hessel, M., Sonnerat, N., & Modayil, J. (2018). *Deep Reinforcement Learning and the Deadly Triad*. [arXiv:1812.02648](https://arxiv.org/abs/1812.02648)
+[^mnih2013]: Mnih, V., Kavukcuoglu, K., Silver, D., Graves, A., Antonoglou, I., Wierstra, D., & Riedmiller, M. (2013). *Playing Atari with Deep Reinforcement Learning*. NIPS Deep Learning Workshop. [arXiv:1312.5602](https://arxiv.org/abs/1312.5602)
+[^bellemare2013]: Bellemare, M. G., Naddaf, Y., Veness, J., & Bowling, M. (2013). *The Arcade Learning Environment: An Evaluation Platform for General Agents*. Journal of Artificial Intelligence Research, 47, 253–279. [doi:10.1613/jair.3912](https://doi.org/10.1613/jair.3912)
+[^bellemare2016]: Bellemare, M. G., Srinivasan, S., Ostrovski, G., Schaul, T., Saxton, D., & Munos, R. (2016). *Unifying Count-Based Exploration and Intrinsic Motivation*. Advances in Neural Information Processing Systems 29. [arXiv:1606.01868](https://arxiv.org/abs/1606.01868)
+[^silver2016]: Silver, D., Huang, A., Maddison, C. J., Guez, A., et al. (2016). *Mastering the Game of Go with Deep Neural Networks and Tree Search*. Nature, 529, 484–489. [doi:10.1038/nature16961](https://doi.org/10.1038/nature16961)
+[^silver2017]: Silver, D., Schrittwieser, J., Simonyan, K., Antonoglou, I., et al. (2017). *Mastering the Game of Go without Human Knowledge*. Nature, 550, 354–359. [doi:10.1038/nature24270](https://doi.org/10.1038/nature24270)
+[^silver2018]: Silver, D., Hubert, T., Schrittwieser, J., Antonoglou, I., et al. (2018). *A General Reinforcement Learning Algorithm that Masters Chess, Shogi, and Go through Self-Play*. Science, 362(6419), 1140–1144. [doi:10.1126/science.aar6404](https://doi.org/10.1126/science.aar6404)
+[^vanhasselt2016]: van Hasselt, H., Guez, A., & Silver, D. (2016). *Deep Reinforcement Learning with Double Q-learning*. AAAI Conference on Artificial Intelligence. [arXiv:1509.06461](https://arxiv.org/abs/1509.06461)
+[^wang2016]: Wang, Z., Schaul, T., Hessel, M., van Hasselt, H., Lanctot, M., & de Freitas, N. (2016). *Dueling Network Architectures for Deep Reinforcement Learning*. International Conference on Machine Learning (ICML). [arXiv:1511.06581](https://arxiv.org/abs/1511.06581)
+[^schaul2016]: Schaul, T., Quan, J., Antonoglou, I., & Silver, D. (2016). *Prioritized Experience Replay*. International Conference on Learning Representations (ICLR). [arXiv:1511.05952](https://arxiv.org/abs/1511.05952)
+[^hessel2018]: Hessel, M., Modayil, J., van Hasselt, H., Schaul, T., Ostrovski, G., Dabney, W., Horgan, D., Piot, B., Azar, M., & Silver, D. (2018). *Rainbow: Combining Improvements in Deep Reinforcement Learning*. AAAI Conference on Artificial Intelligence. [arXiv:1710.02298](https://arxiv.org/abs/1710.02298)

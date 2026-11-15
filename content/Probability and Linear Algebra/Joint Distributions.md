@@ -398,6 +398,7 @@ The conditional mean is **linear** in what we observe, and the conditional covar
 
 - [[Sample Statistics]] uses the variance of a sum and convolution to prove the law of large numbers and the central limit theorem, and replaces convolutions by products of transforms.
 - [[Markov Chains]] builds joint distributions of whole sequences from the chain rule and one conditional independence.
+- [[Decision Trees and Ensembles#The variance of an average|Decision Trees and Ensembles]] uses the variance of a sum of correlated variables to explain why bagging and random forests help, and why decorrelating the trees matters.
 - [[Linear Models]] estimates $\mathbb{E}[Y\mid\mathbf{x}]$; [[Discriminant Analysis]] uses Gaussian class-conditionals and Bayes' theorem for random variables.
 - [[Matrix Factorization and Dimensionality Reduction]] diagonalizes the covariance matrix (PCA); [[Clustering and Expectation Maximization]] fits mixtures of Gaussians.
 - [[Variational Autoencoders]] and [[Score-Based Models]] use reparameterization, Gaussian conditioning and Tweedie's formula.

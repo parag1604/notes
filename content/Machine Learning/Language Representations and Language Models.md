@@ -571,7 +571,7 @@ $$
 \tag{10}
 $$
 
-The KL penalty stops the policy from drifting into text that fools the reward model but is not actually good (reward hacking). InstructGPT optimized (10) with **PPO**, the clipped importance-weighted [[Policy Gradients|policy-gradient]] method (version 12 of the [Policy-Gradients](https://github.com/parag1604/Policy-Gradients) repository implements PPO from scratch).[^schulman2017] Its human evaluators preferred the outputs of the 1.3B-parameter InstructGPT to those of the 175B GPT-3: alignment with what people want mattered more than a hundredfold increase in size.[^ouyang2022]
+The KL penalty stops the policy from drifting into text that fools the reward model but is not actually good (reward hacking). InstructGPT optimized (10) with **PPO**, the clipped importance-weighted policy-gradient method of [[TRPO, PPO and GRPO]] (version 12 of the [Policy-Gradients](https://github.com/parag1604/Policy-Gradients) repository implements PPO from scratch).[^schulman2017] Its human evaluators preferred the outputs of the 1.3B-parameter InstructGPT to those of the 175B GPT-3: alignment with what people want mattered more than a hundredfold increase in size.[^ouyang2022]
 
 **Direct preference optimization (DPO)** removes the reward model and the RL loop.[^rafailov2023] The optimal policy of (10) has a closed form, $\pi^*(y\mid x)\propto\pi_{\text{ref}}(y\mid x)\exp\big(r(x,y)/\beta\big)$, so a reward can be read off from a policy: $r(x,y)=\beta\log\frac{\pi(y\mid x)}{\pi_{\text{ref}}(y\mid x)}+\beta\log Z(x)$. In the Bradley–Terry likelihood only reward **differences** appear, so the intractable $\log Z(x)$ cancels, leaving a simple classification loss on the policy itself:
 
@@ -624,7 +624,7 @@ $$
 - [[Self-Supervised Representation Learning]] (earlier): the contrastive and non-contrastive objectives behind sentence embeddings and CLIP's text encoder.
 - [[Matrix Factorization and Dimensionality Reduction]] (earlier): the SVD and Eckart–Young explain why a low-rank factorization of the PMI matrix is the best rank-$d$ summary of co-occurrence statistics.
 - [[Energy-Based Models]]: temperature sampling and the DPO solution are Boltzmann distributions; contrastive learning is EBM training with the batch as negatives.
-- [[Policy Gradients]]: the REINFORCE and PPO machinery used in RLHF. [[Actor-Critic Algorithms]] covers the value-function baselines that PPO uses in practice.
+- [[Policy Gradients]] and [[TRPO, PPO and GRPO]]: the REINFORCE and PPO machinery used in RLHF, and GRPO, which drops the critic and is used to train reasoning models on verifiable rewards. [[Actor-Critic Algorithms]] covers the value-function baselines that PPO uses in practice.
 - **Textbooks and courses.** Jurafsky and Martin's *Speech and Language Processing* covers embeddings and language models in depth, and Prince's *Understanding Deep Learning* covers transformers and their training.
 
 <!-- References: footnote definitions below render as the numbered "References" list at the bottom of the page -->

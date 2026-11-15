@@ -6,7 +6,7 @@ tags:
   - convex-optimization
   - max-margin
 prev: "[[Discriminant Analysis]]"
-next: "[[Non-parametric Models]]"
+next: "[[Decision Trees and Ensembles]]"
 ---
 
 > **Prerequisites:** [[Linear Models]] (linear classifiers, logistic regression, $L_2$ regularization) and [[Multivariable Calculus#Constrained optimization: Lagrange multipliers|constrained optimization]] (Lagrange multipliers, duality and the KKT conditions; study it first if it is new).
@@ -401,7 +401,8 @@ On the problem of Figure 5, this agrees with scikit-learn's `SVR` to within $0.0
 
 ## Where this shows up next
 
-- [[Non-parametric Models]], the next lecture: Parzen windows and kernels as smoothing windows.
+- [[Decision Trees and Ensembles]], the next lecture: a very different non-linear classifier, built from axis-aligned splits; its section on boosting meets margins again, through the exponential loss.
+- [[Non-parametric Models]]: Parzen windows and kernels as smoothing windows.
 - [[Clustering and Expectation Maximization#Kernel K-Means|Kernel K-Means]] and [[Clustering and Expectation Maximization#Spectral clustering|spectral clustering]] reuse this lecture's kernels and Lagrangian tools, and [[Matrix Factorization and Dimensionality Reduction#Kernel PCA|kernel PCA]] runs PCA in the same feature spaces.
 - [[Neural Networks]]: the other answer to non-linear boundaries, learning the features instead of fixing them with a kernel; the perceptron there is a mistake-driven linear classifier like the one above.
 - Back in [[Linear Models]] and [[Discriminant Analysis]]: the logistic-regression counterpart with $L_2$ regularization, and generative linear classifiers. LDA, logistic regression and the linear SVM are three routes to a hyperplane.

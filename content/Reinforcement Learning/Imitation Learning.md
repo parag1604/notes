@@ -205,6 +205,7 @@ $$
 ## Where this shows up next
 
 - [[Policy Gradients]] (next): the policy-gradient estimator is the behaviour-cloning (MLE) gradient with each trajectory's log-likelihood **weighted by its return**. Imitation copies every action; RL copies the good ones more.
+- [[Offline Reinforcement Learning]]: learning from the same kind of logged data, but with rewards, so that the learned policy can do better than the one that collected the data.
 - [[Unsupervised Domain Adaptation]]: the distribution drift of behaviour cloning is a covariate shift, the same problem studied there for classifiers, with importance weighting and its limits.
 - [[Model-Based Reinforcement Learning]]: a learned dynamics model suffers the same distribution shift as behaviour cloning: errors compound when the planner visits states the model was not trained on.
 

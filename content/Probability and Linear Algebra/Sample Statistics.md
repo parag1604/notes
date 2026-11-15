@@ -375,6 +375,7 @@ Wasserman's book is a good guide to using these results in statistics.[^wasserma
 
 - [[Markov Chains]] proves a law of large numbers for dependent sequences: long-run time averages along a chain converge to averages under the stationary distribution. That is what makes MCMC work.
 - [[Multi-Armed Bandits]] uses Hoeffding and the union bound in the UCB regret proof.
+- [[Decision Trees and Ensembles#A crowd of independent voters|Decision Trees and Ensembles]] uses Hoeffding to show that a majority vote of weak, independent classifiers is almost always right, and the same exponential bound reappears in AdaBoost's training error.
 - [[Policy Gradients]], [[Variational Autoencoders]] and [[Score-Based Models]] estimate expectations by Monte Carlo; the variance of these estimates is a recurring theme.
 - [[Clustering and Expectation Maximization]] and [[Variational Autoencoders]] use Jensen's inequality to build lower bounds on the likelihood.
 

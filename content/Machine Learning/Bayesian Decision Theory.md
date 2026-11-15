@@ -429,6 +429,7 @@ Everything above assumed the distributions were known. In practice we have only 
 - **Discriminative probabilistic classifiers** model the posterior $\mathbb{P}(k\mid\mathbf{x})$ directly, as [[Linear Models#Logistic Regression|logistic and softmax regression]] do.
 - **Discriminant-function methods** learn the boundary itself, without probabilities, by minimizing a surrogate for the empirical risk: [[Support Vector Machines]] (hinge loss) and [[Neural Networks|neural networks]].
 - **Non-parametric methods** estimate the posterior locally, from the training points near $\mathbf{x}$. The 1-nearest-neighbour rule's asymptotic error is at most twice the Bayes error ([[Non-parametric Models]]).
+- **Partitioning methods** cut the input space into boxes and predict the majority class (or the mean) in each, as [[Decision Trees and Ensembles|decision trees]] do; averaging or boosting many trees reduces their variance or bias.
 
 ### Learning as risk minimization
 

@@ -8,7 +8,7 @@ tags:
   - model-based
 date: 2026-11-12
 draft: false
-prev: "[[Off-Policy Learning with Function Approximation]]"
+prev: "[[Multi-Agent Reinforcement Learning]]"
 next: "[[Dynamic Programming]]"
 ---
 

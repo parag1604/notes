@@ -5,7 +5,7 @@ tags:
   - parzen-windows
   - kernel-density-estimation
   - non-parametric
-prev: "[[Support Vector Machines]]"
+prev: "[[Decision Trees and Ensembles]]"
 next: "[[Matrix Factorization and Dimensionality Reduction]]"
 ---
 
